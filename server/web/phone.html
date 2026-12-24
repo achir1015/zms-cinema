@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>雙影廳手機投放</title><link rel="icon" href="/icon.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11161d;color:#eef2f6;font:18px/1.5 system-ui,"PingFang TC","Noto Sans TC",sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
+h1{font-size:22px;margin:0 0 4px;display:flex;gap:10px;align-items:center}h1 img{width:38px;height:38px;border-radius:9px}h2{font-size:18px;margin:0 0 10px}
+p{color:#9fb0c0;margin:4px 0 12px;font-size:15px}.c{background:#1b232d;border-radius:16px;padding:16px;margin:14px 0}
+input,textarea{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #38465a;background:#0d1218;color:#fff;margin-bottom:10px}
+button,.b{display:block;width:100%;font:600 18px system-ui;padding:14px;border:0;border-radius:12px;background:#2f6fe0;color:#fff;text-align:center;touch-action:manipulation}
+button:active,.b:active{filter:brightness(1.25)}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.g button{background:#2a3645;padding:16px 4px;font-size:16px}
+.big{background:#1c8f63!important;margin-top:10px}input[type=file]{display:none}#m{position:fixed;left:16px;right:16px;bottom:20px;background:#e8eef5;color:#111;padding:12px 16px;border-radius:12px;display:none}#m.e{background:#ffd9d4}
+progress{width:100%;height:12px;margin-top:10px}
+</style></head><body>
+<h1><img src="/icon.png" alt="">雙影廳手機投放</h1><p>傳送後會出現在影廳桌上的虛擬手機，在頭盔裡往上一甩就放到巨幕。</p>
+<div class="c" id="pair" hidden><h2>輸入配對碼</h2><input id="k" inputmode="numeric" maxlength="6" placeholder="電腦管理網頁上的 6 位數字"><button id="kGo">連線</button></div>
+<div id="main" hidden>
+<div class="c"><h2>照片或影片</h2><label class="b">選擇照片或影片<input type="file" id="f" accept="image/*,video/*" multiple></label><progress id="pg" max="100" value="0" hidden></progress></div>
+<div class="c"><h2>影片網址</h2><input id="u" type="url" placeholder="https://…（影片檔、Internet Archive）"><button id="uGo">傳到影廳</button></div>
+<div class="c"><h2>文字／找影片</h2><textarea id="t" rows="2" placeholder="例如：太空、海底、古城"></textarea><button id="tGo">傳到影廳的鍵盤或查片</button></div>
+<div class="c"><h2>遙控</h2><div class="g"><button data-c="back">−10 秒</button><button data-c="toggle">播放／暫停</button><button data-c="fwd">＋10 秒</button><button data-c="voldown">小聲</button><button data-c="volup">大聲</button></div><button class="big" data-c="throw">⬆ 甩到巨幕</button></div>
+</div><div id="m"></div>
+<script>
+"use strict";
+const $=(i)=>document.getElementById(i);let K=new URLSearchParams(location.search).get("k")||sessionStorage.getItem("k")||"";let T;
+const say=(t,e)=>{const m=$("m");m.textContent=t;m.className=e?"e":"";m.style.display="block";clearTimeout(T);T=setTimeout(()=>m.style.display="none",e?5000:2200)};
+const api=async(p,b)=>{const r=await fetch(p+(p.includes("?")?"&":"?")+"code="+encodeURIComponent(K),b?{method:"POST",body:JSON.stringify(b)}:{});const j=await r.json().catch(()=>({error:"電腦沒有回應"}));if(!r.ok)throw new Error(j.error||"錯誤");return j};
+async function enter(){try{await api("/api/phone/poll?after=999999999");sessionStorage.setItem("k",K);history.replaceState(null,"","/phone");$("pair").hidden=true;$("main").hidden=false}catch(e){$("main").hidden=true;$("pair").hidden=false;if(K)say(e.message,1)}}
+const send=async(b,ok)=>{try{await api("/api/phone/send",b);say(ok)}catch(e){say(e.message,1)}};
+$("kGo").onclick=()=>{K=$("k").value.trim();enter()};
+$("uGo").onclick=()=>{const u=$("u").value.trim();if(u)send({type:"url",url:u,title:decodeURIComponent(u.split("/").pop().split("?")[0]||u).slice(0,80)},"已傳到影廳")};
+$("tGo").onclick=()=>{const t=$("t").value.trim();if(t)send({type:"text",text:t},"已傳送")};
+document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>send({type:"cmd",text:b.dataset.c},b.textContent.trim()));
+const shrink=(f)=>new Promise((res)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,4096/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement("canvas");c.width=i.naturalWidth*k;c.height=i.naturalHeight*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);c.toBlob((b)=>res(b||f),"image/jpeg",.92)};i.onerror=()=>res(f);i.src=URL.createObjectURL(f)});
+$("f").onchange=async()=>{const pg=$("pg");for(const f of [...$("f").files]){const img=f.type.startsWith("image/");const b=img?await shrink(f):f;pg.hidden=false;pg.value=0;
+ try{await new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open("POST","/api/phone/upload?code="+encodeURIComponent(K)+"&name="+encodeURIComponent(f.name||(img?"照片.jpg":"影片.mp4")));x.setRequestHeader("Content-Type",img?"image/jpeg":f.type||"video/mp4");x.upload.onprogress=(e)=>pg.value=e.loaded*100/e.total;x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch{}x.status===200?ok():no(new Error(j.error||"傳送失敗"))};x.onerror=()=>no(new Error("傳送中斷"));x.send(b)});say("已傳到影廳")}catch(e){say(e.message,1)}}
+ pg.hidden=true;$("f").value=""};
+enter();
+</script></body></html>
