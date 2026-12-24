@@ -132,8 +132,21 @@ static func _best_ia(files: Array) -> String:
 
 
 # ---------------------------------------------------------- 線上查片
+## 成人內容過濾：關鍵字與片名都檢查；Internet Archive 另外用主題標籤排除
+const ADULT := "(?i)(\\b(sex|sexy|sexual|porn\\w*|xxx|erotic\\w*|nude|nudes|nudity|nudist\\w*|naked|nsfw|hentai|fetish|striptease|stripper|orgasm|blowjob|masturbat\\w*|milf|onlyfans|playboy|bdsm|softcore|hardcore sex|adult (film|movie|video)s?|stag film|sexploitation|exploitation film)\\b|色情|情色|成人片|成人影片|做愛|性愛|裸體|裸女|全裸|裸露|自慰|無碼|a片|エロ|アダルト|セックス)"
+static var _adult: RegEx
+
+
+static func family_safe(t: String) -> bool:
+	if _adult == null:
+		_adult = RegEx.create_from_string(ADULT)
+	return _adult.search(t) == null
+
+
 ## 回傳 [{title,url,fmt,lic,src,dur,w,h}]；kind：all 全部、3d 左右／上下立體、360
 func search(q: String, kind := "all") -> Array:
+	if not family_safe(q):
+		return []
 	var box := {"n": 0, "out": []}
 	var jobs := [_commons.bind(q, kind), _archive.bind(q, kind)]
 	if kind != "3d":
@@ -144,7 +157,7 @@ func search(q: String, kind := "all") -> Array:
 	while box.n < jobs.size() and t < 16.0:
 		await get_tree().process_frame
 		t += get_process_delta_time()
-	var out: Array = box.out
+	var out: Array = box.out.filter(func(x): return family_safe(str(x.title)))
 	out.sort_custom(func(a, b): return int(a.get("rank", 0)) > int(b.get("rank", 0)))
 	return out
 
@@ -171,6 +184,7 @@ func _commons(q: String, kind: String) -> Array:
 func _archive(q: String, kind: String) -> Array:
 	# 只列出有標示創用 CC 或公眾領域授權的影片
 	var s := "(%s) AND mediatype:movies AND (licenseurl:*creativecommons* OR licenseurl:*publicdomain*)" % q
+	s += " AND NOT subject:(porn OR pornography OR xxx OR erotic OR erotica OR nude OR nudity OR nudist OR sex OR sexploitation OR \"adult film\" OR \"stag film\" OR striptease OR hentai OR nsfw OR fetish) AND NOT title:(porn OR xxx OR erotic OR nude OR nudist OR sex OR striptease OR hentai)"
 	if kind == "3d":
 		s += " AND (title:(sbs OR hsbs OR stereoscopic OR \"side by side\" OR \"stereo 3d\" OR \"real 3d\" OR 3dtv) OR subject:(stereoscopic OR sbs OR hsbs OR \"side by side 3d\" OR 3dtv)) AND NOT title:anaglyph"
 	elif kind == "360":

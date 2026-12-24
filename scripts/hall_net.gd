@@ -189,6 +189,12 @@ func block(id: String) -> void:
 		changed.emit()
 
 
+## 檢舉：立刻看不到那個人，並記在本機；正式檢舉走頭盔的「Meta 鍵→檢舉」（Meta 會連同影片證據轉交開發者）
+func report(id: String, who: String) -> void:
+	block(id)
+	_sys("已檢舉並封鎖「%s」，您不會再看到他的訊息。%s" % [who, "若要送交 Meta 與開發者處理：按手把的 Meta 鍵（或手勢叫出系統選單）→「檢舉」。" if App.xr else "若要送交開發者處理：請到官方網站的「問題回報」。"])
+
+
 func _on_msg(topic: String, b: PackedByteArray) -> void:
 	if b.size() > 800:
 		return

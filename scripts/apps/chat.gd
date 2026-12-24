@@ -7,7 +7,7 @@ var _st: Label
 
 
 func _ready() -> void:
-	title("影廳聊天室", "電影院內請保持安靜，這裡只用文字。這是公開聊天室，請不要貼電話、地址等私人資料。")
+	title("影廳聊天室", "電影院內請保持安靜，這裡只用文字。這是公開聊天室，請不要貼電話、地址等私人資料。禁止騷擾、仇恨、色情與廣告；看到請按「檢舉」。")
 	_st = Ui.label(body, "", 25, Ui.TEAL, true)
 	if not App.can("CHAT"):
 		_st.text = "管理員沒有開放聊天室給這個帳號。"
@@ -49,6 +49,7 @@ func _refresh() -> void:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if not sys and not m.get("mine", false):
 			Ui.button(h, "封鎖", func(): Hall.block(str(m.id)); _refresh.call_deferred(), 21)
+			Ui.button(h, "檢舉", func(): Hall.report(str(m.id), who); _refresh.call_deferred(), 21)
 	await get_tree().process_frame
 	if is_instance_valid(_sc):
 		_sc.scroll_vertical = 999999

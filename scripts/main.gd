@@ -60,7 +60,7 @@ func _ready() -> void:
 	user.name = "User"
 	add_child(user)
 	user.setup(App.xr)
-	user.home_requested.connect(go_home)
+	user.home_requested.connect(func(): if tutor_on: stop_tutorial() else: go_home())
 	stage = Stage.new()
 	stage.name = "Stage"
 	add_child(stage)
@@ -986,6 +986,7 @@ func start_tutorial() -> void:
 	launcher.go_page(0)
 	tutor_on = true
 	_tutor_skip = false
+	_skip_btn()
 	user.frozen = not App.xr
 	var fast := App.args.has("tutor-fast")
 	var prev_sim = App.settings.pc_gaze
@@ -1015,6 +1016,8 @@ func start_tutorial() -> void:
 		(launcher.icons[a] as Node3D).set_meta("hover", false)
 	_show_sub("")
 	tutor_on = false
+	if is_instance_valid(_skip3d):
+		_skip3d.queue_free()
 	user.frozen = false
 	Player.stop()
 	stage.load_hall(hall0)
@@ -1022,6 +1025,52 @@ func start_tutorial() -> void:
 	App.settings.tutorial_done = true
 	App.save()
 	print("TUTOR_DONE spoken=", Snd.spoken_log.size())
+
+
+var _skip3d: Node3D
+
+
+## 頭盔裡的「跳過教學」：固定在右前方（手把 B／Y、捏合、注視停留都能按）
+func _skip_btn() -> void:
+	if not App.xr and not App.args.has("skip3d"):
+		return
+	_skip3d = Node3D.new()
+	add_child(_skip3d)
+	var yaw: float = user.head_yaw() - deg_to_rad(43.0)
+	_skip3d.position = user.head_pos() + Basis(Vector3.UP, yaw) * Vector3(0, -0.12, -1.25)
+	_skip3d.rotation.y = yaw
+	var disc := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.36, 0.11)
+	disc.mesh = q
+	var sh := Shader.new()
+	sh.code = "shader_type spatial;\nrender_mode unshaded, depth_test_disabled, shadows_disabled, blend_mix;\nuniform float hot = 0.0;\nvoid fragment(){ vec2 p = (UV - 0.5) * vec2(0.36, 0.11); float d = length(vec2(max(abs(p.x) - 0.125, 0.0), p.y)) - 0.054; ALBEDO = mix(vec3(0.05, 0.22, 0.27), vec3(0.08, 0.42, 0.48), hot); ALPHA = clamp(0.5 - d / 0.0015, 0.0, 1.0) * 0.95; }"
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.render_priority = 5
+	disc.material_override = m
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_skip3d.add_child(disc)
+	var l := Label3D.new()
+	l.font = load("res://assets/fonts/ui_font.tres")
+	l.text = "跳過教學"
+	l.font_size = 44
+	l.pixel_size = 0.001
+	l.position.z = 0.004
+	l.no_depth_test = true
+	l.render_priority = 6
+	_skip3d.add_child(l)
+	var a := Area3D.new()
+	a.collision_layer = 4
+	a.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.38, 0.13, 0.03)
+	cs.shape = bs
+	a.add_child(cs)
+	_skip3d.add_child(a)
+	a.set_meta("on_click", stop_tutorial)
+	a.set_meta("on_hover", func(on: bool): m.set_shader_parameter("hot", 1.0 if on else 0.0))
 
 
 func stop_tutorial() -> void:

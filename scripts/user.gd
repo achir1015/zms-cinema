@@ -43,6 +43,7 @@ var _ctrl_active_t := 0.0         # 最近用手把的時間（沒有眼動時�
 var laser: MeshInstance3D
 var frozen := false
 var _last_src := ""
+var away := false                 # 系統選單開著（App 沒有焦點）：不顯示手、不接受任何操作
 var phone := false                # 手機陪伴版
 var _touches := {}                # 目前按著的手指 index → 位置
 var _phone_pt := Vector2.ZERO     # 手指最後點的位置
@@ -75,6 +76,10 @@ func setup(p_xr: bool) -> void:
 			c.button_pressed.connect(_on_btn.bind(c, true))
 			c.button_released.connect(_on_btn.bind(c, false))
 		head = xr_cam
+		var xi := XRServer.find_interface("OpenXR")
+		if xi:
+			xi.connect("session_visible", _set_away.bind(true))
+			xi.connect("session_focussed", _set_away.bind(false))
 		for h in ["left", "right"]:
 			var m := Kit.sphere(self, 0.008, Vector3.ZERO, Kit.emit(Color(1, 1, 1), 2.0))
 			m.top_level = true
@@ -273,6 +278,36 @@ func _cancel_press() -> void:
 	_press_obj = null
 
 
+func _set_away(on: bool) -> void:
+	if away == on:
+		return
+	away = on
+	print("XR_FOCUS ", not on)
+	if not on:
+		return
+	_cancel_press()
+	pinch_hand = ""
+	for h in ["left", "right"]:
+		_pinch[h] = false
+		_poke[h] = {}
+		near_poke[h] = false
+		if hand_dots.has(h):
+			hand_dots[h].visible = false
+	laser.visible = false
+	gaze_dot.visible = false
+	pointer_hit = null
+	_hover(null)
+
+
+## 手心朝著自己的臉：這是 Quest 的系統手勢（叫出選單），不能當成捏合點選
+func _system_pose(t: XRHandTracker, side: String) -> bool:
+	var w := t.get_hand_joint_transform(XRHandTracker.HAND_JOINT_WRIST).origin
+	var a := t.get_hand_joint_transform(XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL).origin - w
+	var b := t.get_hand_joint_transform(XRHandTracker.HAND_JOINT_PINKY_FINGER_PHALANX_PROXIMAL).origin - w
+	var palm := (a.cross(b) if side == "right" else b.cross(a)).normalized()
+	return palm.dot((xr_cam.transform.origin - w).normalized()) > 0.72
+
+
 ## 手機：陀螺儀＝轉頭（Godot 已依螢幕方向換成畫面座標：y＝往左右轉、x＝往上下仰）
 func _phone_tilt(dt: float) -> void:
 	if frozen or not bool(App.settings.get("phone_tilt", true)):
@@ -294,6 +329,8 @@ func _wheel(amount: float) -> void:
 
 # ---------------------------------------------------------- 輸入（VR 手把）
 func _on_btn(n: String, c: XRController3D, down: bool) -> void:
+	if away:
+		return
 	_ctrl_active_t = 4.0
 	if n == "trigger_click":
 		_set_press(down)
@@ -416,7 +453,7 @@ func _update_pinch() -> void:
 			(dot.material_override as StandardMaterial3D).albedo_color = Ui.TEAL if dist < 0.025 else Color(1, 1, 1, 0.8)
 		if not App.settings.click_pinch or near_poke[side]:      # 正在戳鍵盤：不算捏合
 			continue
-		if not _pinch[side] and dist < 0.018:
+		if not _pinch[side] and dist < 0.018 and not _system_pose(t, side):
 			_pinch[side] = true
 			if pinch_hand == "":
 				pinch_hand = side
@@ -480,6 +517,8 @@ func _process(dt: float) -> void:
 	if not xr and not phone:
 		_fit_view()
 	_ctrl_active_t = maxf(0.0, _ctrl_active_t - dt)
+	if away:
+		return
 	if xr:
 		_update_poke()
 		_update_pinch()

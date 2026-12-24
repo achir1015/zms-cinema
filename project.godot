@@ -9,6 +9,7 @@ config/name="資料助秘雙影廳3D電影院"
 config/description="Meta Quest Pro 雙影廳 3D 電影院：私人 VIP 包廂與公用 IMAX 廳，立體 3D 影片、眼動喚醒、虛擬鍵盤、電腦與手機投放、同步觀看；MariaDB 帳號權限與觀影紀錄"
 config/version="0.9.0"
 run/main_scene="res://scenes/main.tscn"
+run/main_scene.quest="res://scenes/boot.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.png"
 boot_splash/bg_color=Color(0.08, 0.09, 0.1, 1)
