@@ -1,9 +1,14 @@
 # 資料助秘雙影廳3D電影院
+<img width="1920" height="1005" alt="image" src="https://github.com/user-attachments/assets/9f36eec5-b248-45e8-8ba1-c62333ebfaca" />
 
 Meta Quest Pro 的寫實 3D 電影院：私人包廂與公用影廳，**各有五種 3D 場景**可選。
 
 ![私人包廂：城市夜景、海景別墅、雪山木屋、太空艙、古典書房](docs/img/scenes_vip.jpg)
 ![公用影廳：IMAX 巨幕廳、皇家歌劇院、銀河露天劇場、太空站劇院、天空之鏡](docs/img/scenes_public.jpg)
+說明
+
+https://github.com/user-attachments/assets/59e3dc4a-fbb2-4680-abc2-3ec3b5104d38
+
 
 ## 平台
 
