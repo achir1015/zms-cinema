@@ -1,4 +1,4 @@
-# 資料助秘雙影廳3D電影院
+# 資料助秘雙影廳3D電影院 https://achir1015.github.io/zms-cinema/
 <img width="1920" height="1005" alt="image" src="https://github.com/user-attachments/assets/9f36eec5-b248-45e8-8ba1-c62333ebfaca" />
 
 Meta Quest Pro 的寫實 3D 電影院：私人包廂與公用影廳，**各有五種 3D 場景**可選。
