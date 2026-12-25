@@ -45,6 +45,7 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/vsync/vsync_mode=1
 window/handheld/orientation=4
+window/handheld/orientation.quest=0
 
 [gui]
 
